@@ -43,8 +43,44 @@ download:
 
 # cleanup downloaded files
 cleanup:
-  rm -rf downloads/
-  rm -rf kubernetes-the-hard-way/
+  -rm -rf downloads/
+  -rm -rf kubernetes-the-hard-way/
+
+# cleanup generated certificates
+cleanup-certs:
+  -rm *.crt *.key *.csr *.srl *.pem
+
+# generate CA certificates
+ca:
+  test -f ca.key || \
+  openssl genrsa -out ca.key 4096
+
+  test -f ca.crt || \
+  openssl req -x509 -new -sha512 -noenc \
+    -key ca.key -days 3653 \
+    -config kubernetes-the-hard-way/ca.conf \
+    -out ca.crt
+
+[private]
+generate-cert name:
+  test -f "{{name}}.key" || \
+  openssl genrsa -out "{{name}}.key" 4096
+
+  test -f "{{name}}.csr" || \
+  openssl req -new -key "{{name}}.key" -sha256 \
+    -config "kubernetes-the-hard-way/ca.conf" -section {{name}} \
+    -out "{{name}}.csr"
+
+  test -f "{{name}}.crt" || \
+  openssl x509 -req -days 3653 -in "{{name}}.csr" \
+    -copy_extensions copyall \
+    -sha256 -CA "ca.crt" \
+    -CAkey "ca.key" \
+    -CAcreateserial \
+    -out "{{name}}.crt"
+
+# generate kubernetes certificates
+certs: (generate-cert "admin") (generate-cert "node-0") (generate-cert "node-1") (generate-cert "kube-proxy") (generate-cert "kube-scheduler") (generate-cert "kube-controller-manager") (generate-cert "kube-api-server") (generate-cert "service-accounts")
 
 
 # provision resources common to all hosts
