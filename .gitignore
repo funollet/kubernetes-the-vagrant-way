@@ -1,0 +1,7 @@
+downloads/
+kubernetes-the-hard-way/
+.vagrant/
+*.crt
+*.csr
+*.key
+*.srl

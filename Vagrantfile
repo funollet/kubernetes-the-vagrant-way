@@ -1,0 +1,70 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  # Common settings for all VMs
+  config.vm.box = "debian/bookworm64"  # Debian 12
+
+  # Prevent clock drift after suspend/resume.
+  config.trigger.after :resume do |trigger|
+    trigger.info = "Sync time"
+    trigger.run_remote = {inline: "bash -c 'ntpdate pool.ntp.org '"}
+  end
+  
+  config.vm.define "server" do |node|
+    node.vm.hostname = "server"
+    node.vm.network "private_network", ip: "192.168.56.20"
+    
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = 2048
+      vb.cpus = 1
+      vb.name = node.vm.hostname
+    end
+
+    config.vm.provision "shell", name: "provision-control #{node.vm.hostname}", inline: <<-SHELL
+      cd /vagrant; just provision-control #{node.vm.hostname}
+    SHELL
+  end
+
+  config.vm.define "node-0" do |node|
+    node.vm.hostname = "node-0"
+    node.vm.network "private_network", ip: "192.168.56.30"
+    
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = 2048
+      vb.cpus = 1
+      vb.name = node.vm.hostname
+    end
+
+    config.vm.provision "shell", name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
+      cd /vagrant; just provision-node #{node.vm.hostname}
+    SHELL
+  end
+
+  config.vm.define "node-1" do |node|
+    node.vm.hostname = "node-1"
+    node.vm.network "private_network", ip: "192.168.56.31"
+    
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = 2048
+      vb.cpus = 1
+      vb.name = node.vm.hostname
+    end
+
+    config.vm.provision "shell", name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
+      cd /vagrant; just provision-node #{node.vm.hostname}
+    SHELL
+  end
+
+  # Common provisioning for all machines
+  config.vm.provision "shell", name: "provision-base", inline: <<-SHELL
+    DEBIAN_FRONTEND=noninteractive apt-get update
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+      curl openssh-server hostsed vim ntpdate
+
+    install /vagrant/vendor/amd64/just-1.40.0 /usr/local/bin/just
+  SHELL
+  config.vm.provision "shell", name: "provision-common", inline: <<-SHELL
+    cd /vagrant; just provision-common
+  SHELL
+end
