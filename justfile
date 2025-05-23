@@ -12,6 +12,7 @@ all:
   @just ca
   @just certificates
   @just kubeconfigs
+  @just encrypt-config
 
 # download everything needed
 download:
@@ -144,10 +145,13 @@ kubeconfigs: \
       (generate-kubeconfig "kube-scheduler" "server" "system:kube-scheduler") \
       (generate-kubeconfig "admin" "server" "system:admin")
 
+
+# generate config for data encryption at rest
 encrypt-config:
   #!/usr/bin/env sh
   export ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
+
 
 # provision a worker node
 provision-node host:
@@ -164,3 +168,21 @@ provision-control host:
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
   egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
 
+# configure a single-node etcd cluster
+etcd:
+  #!/usr/bin/env sh
+  sudo install /vagrant/downloads/controller/etcd /usr/local/bin/
+  sudo install /vagrant/downloads/client/etcdctl /usr/local/bin/
+
+  sudo mkdir -p /etc/etcd
+  sudo mkdir -p /var/lib/etcd
+  sudo chmod 700 /var/lib/etcd
+
+  sudo install -m 600 /vagrant/certs/ca.crt /etc/etcd/
+  sudo install -m 600 /vagrant/certs/kube-api-server.key /etc/etcd/
+  sudo install -m 600 /vagrant/certs/kube-api-server.crt /etc/etcd/
+
+  sudo install kubernetes-the-hard-way/units/etcd.service /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable etcd
+  sudo systemctl start etcd
