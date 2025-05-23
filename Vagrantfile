@@ -1,21 +1,21 @@
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
 
-Vagrant.configure("2") do |config|
+Vagrant.configure('2') do |config|
   # Common settings for all VMs
-  config.vm.box = "debian/bookworm64"  # Debian 12
+  config.vm.box = 'debian/bookworm64' # Debian 12
 
   # Prevent clock drift after suspend/resume.
   config.trigger.after :resume do |trigger|
-    trigger.info = "Sync time"
-    trigger.run_remote = {inline: "bash -c 'ntpdate pool.ntp.org '"}
+    trigger.info = 'Sync time'
+    trigger.run_remote = { inline: "bash -c 'ntpdate pool.ntp.org '" }
   end
-  
-  config.vm.define "server" do |node|
-    node.vm.hostname = "server"
-    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
-    
-    node.vm.provider "virtualbox" do |vb|
+
+  config.vm.define 'server' do |node|
+    node.vm.hostname = 'server'
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
+
+    node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048
       vb.cpus = 1
       vb.name = node.vm.hostname
@@ -26,11 +26,11 @@ Vagrant.configure("2") do |config|
     SHELL
   end
 
-  config.vm.define "node-0" do |node|
-    node.vm.hostname = "node-0"
-    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
-    
-    node.vm.provider "virtualbox" do |vb|
+  config.vm.define 'node-0' do |node|
+    node.vm.hostname = 'node-0'
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
+
+    node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048
       vb.cpus = 1
       vb.name = node.vm.hostname
@@ -41,11 +41,11 @@ Vagrant.configure("2") do |config|
     SHELL
   end
 
-  config.vm.define "node-1" do |node|
-    node.vm.hostname = "node-1"
-    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
-    
-    node.vm.provider "virtualbox" do |vb|
+  config.vm.define 'node-1' do |node|
+    node.vm.hostname = 'node-1'
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
+
+    node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048
       vb.cpus = 1
       vb.name = node.vm.hostname
@@ -57,7 +57,7 @@ Vagrant.configure("2") do |config|
   end
 
   # Common provisioning for all machines
-  config.vm.provision "shell", name: "provision-base", inline: <<-SHELL
+  config.vm.provision 'shell', name: 'provision-base', inline: <<-SHELL
     DEBIAN_FRONTEND=noninteractive apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get install -y \
       curl openssh-server hostsed vim ntpdate
