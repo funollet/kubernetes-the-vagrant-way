@@ -13,7 +13,7 @@ Vagrant.configure("2") do |config|
   
   config.vm.define "server" do |node|
     node.vm.hostname = "server"
-    node.vm.network "private_network", ip: "192.168.56.20"
+    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
     
     node.vm.provider "virtualbox" do |vb|
       vb.memory = 2048
@@ -28,7 +28,7 @@ Vagrant.configure("2") do |config|
 
   config.vm.define "node-0" do |node|
     node.vm.hostname = "node-0"
-    node.vm.network "private_network", ip: "192.168.56.30"
+    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
     
     node.vm.provider "virtualbox" do |vb|
       vb.memory = 2048
@@ -43,7 +43,7 @@ Vagrant.configure("2") do |config|
 
   config.vm.define "node-1" do |node|
     node.vm.hostname = "node-1"
-    node.vm.network "private_network", ip: "192.168.56.31"
+    node.vm.network "private_network", ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
     
     node.vm.provider "virtualbox" do |vb|
       vb.memory = 2048
