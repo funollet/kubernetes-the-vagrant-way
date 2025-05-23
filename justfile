@@ -1,7 +1,7 @@
 # justfile
 
 export ARCH := "amd64"
-certs_dir := "certs"
+export certs_dir := "certs"
 
 # show this message
 help:
@@ -49,7 +49,7 @@ download:
   rm -rf downloads/*gz
   chmod +x downloads/{client,cni-plugins,controller,worker}/*
 
-  mkdir -p {{certs_dir}}
+  mkdir -p ${certs_dir}
 
 # cleanup downloaded files
 cleanup:
@@ -59,16 +59,16 @@ cleanup:
 
 # cleanup generated certificates
 cleanup-certs:
-  -rm *.crt *.key *.csr *.srl *.pem
+  -rm -r certs/
 
 
 # generate CA certificates
 ca:
-  cd {{certs_dir}} && \
+  cd ${certs_dir} && \
   test -f ca.key || \
   openssl genrsa -out ca.key 4096
 
-  cd {{certs_dir}} && \
+  cd ${certs_dir} && \
   test -f ca.crt || \
   openssl req -x509 -new -sha512 -noenc \
     -key ca.key -days 3653 \
@@ -78,17 +78,17 @@ ca:
 
 [private]
 generate-cert name:
-  cd {{certs_dir}} && \
+  cd ${certs_dir} && \
   ( test -f "{{name}}.key" || \
   openssl genrsa -out "{{name}}.key" 4096 )
 
-  cd {{certs_dir}} && \
+  cd ${certs_dir} && \
   ( test -f "{{name}}.csr" || \
   openssl req -new -key "{{name}}.key" -sha256 \
     -config "../kubernetes-the-hard-way/ca.conf" -section {{name}} \
     -out "{{name}}.csr" )
 
-  cd {{certs_dir}} && \
+  cd ${certs_dir} && \
   ( test -f "{{name}}.crt" || \
   openssl x509 -req -days 3653 -in "{{name}}.csr" \
     -copy_extensions copyall \
