@@ -21,7 +21,7 @@ Vagrant.configure("2") do |config|
       vb.name = node.vm.hostname
     end
 
-    config.vm.provision "shell", name: "provision-control #{node.vm.hostname}", inline: <<-SHELL
+    node.vm.provision 'shell', name: "provision-control #{node.vm.hostname}", inline: <<-SHELL
       cd /vagrant; just provision-control #{node.vm.hostname}
     SHELL
   end
@@ -36,7 +36,7 @@ Vagrant.configure("2") do |config|
       vb.name = node.vm.hostname
     end
 
-    config.vm.provision "shell", name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
+    node.vm.provision 'shell', name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
       cd /vagrant; just provision-node #{node.vm.hostname}
     SHELL
   end
@@ -51,7 +51,7 @@ Vagrant.configure("2") do |config|
       vb.name = node.vm.hostname
     end
 
-    config.vm.provision "shell", name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
+    node.vm.provision 'shell', name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
       cd /vagrant; just provision-node #{node.vm.hostname}
     SHELL
   end
@@ -63,8 +63,5 @@ Vagrant.configure("2") do |config|
       curl openssh-server hostsed vim ntpdate
 
     install /vagrant/vendor/amd64/just-1.40.0 /usr/local/bin/just
-  SHELL
-  config.vm.provision "shell", name: "provision-common", inline: <<-SHELL
-    cd /vagrant; just provision-common
   SHELL
 end

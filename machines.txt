@@ -1,3 +1,6 @@
+
+# kubernetes hosts (this comment is also a placeholder, do not remove)
 192.168.56.20 server.kubernetes.local server
 192.168.56.30 node-0.kubernetes.local node-0
 192.168.56.31 node-1.kubernetes.local node-1
+

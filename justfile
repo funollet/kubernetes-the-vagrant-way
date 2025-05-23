@@ -105,21 +105,17 @@ certificates: (generate-cert "admin") (generate-cert "node-0") (generate-cert "n
       (generate-cert "service-accounts")
 
 
-# provision resources common to all hosts
-provision-common:
-  # Configure hosts file
-  hostsed add 192.168.56.20 server.kubernetes.local server > /dev/null
-  hostsed add 192.168.56.30 node-0.kubernetes.local node-0 > /dev/null
-  hostsed add 192.168.56.31 node-1.kubernetes.local node-1 > /dev/null
-
-
 # provision a control host
 provision-control host:
+  # Configure hosts file
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
+  egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
 
 
 # provision a worker node
 provision-node host:
+  # Configure hosts file
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
+  egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
