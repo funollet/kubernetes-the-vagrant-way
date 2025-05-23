@@ -11,8 +11,7 @@ all:
   @just download
   @just ca
   @just certificates
-  @just 
-  @just 
+  @just kubeconfigs
 
 # download everything needed
 download:
@@ -99,22 +98,66 @@ generate-cert name:
 
 
 # generate kubernetes certificates
-certificates: (generate-cert "admin") (generate-cert "node-0") (generate-cert "node-1") \
-      (generate-cert "kube-proxy") (generate-cert "kube-scheduler") \
-      (generate-cert "kube-controller-manager") (generate-cert "kube-api-server") \
+certificates:
+      (generate-cert "admin") \
+      (generate-cert "node-0") \
+      (generate-cert "node-1") \
+      (generate-cert "kube-proxy") \
+      (generate-cert "kube-scheduler") \
+      (generate-cert "kube-controller-manager") \
+      (generate-cert "kube-api-server") \
       (generate-cert "service-accounts")
 
 
-# provision a control host
-provision-control host:
+# generate a kubeconfig file
+[private]
+generate-kubeconfig name master user:
+  #!/usr/bin/env sh
+  mkdir -p kubeconfigs
+  
+  test -f kubeconfigs/{{name}} && exit
+
+  kubectl config set-cluster kubernetes-the-hard-way \
+    --certificate-authority=certs/ca.crt \
+    --embed-certs=true \
+    --server=https://{{master}}.kubernetes.local:6443 \
+    --kubeconfig=kubeconfigs/{{name}}
+
+  kubectl config set-credentials {{user}} \
+    --client-certificate=certs/{{name}}.crt \
+    --client-key=certs/{{name}}.key \
+    --embed-certs=true \
+    --kubeconfig=kubeconfigs/{{name}}
+
+  kubectl config set-context default \
+    --cluster=kubernetes-the-hard-way \
+    --user={{user}} \
+    --kubeconfig=kubeconfigs/{{name}}
+  
+  kubectl config use-context default \
+    --kubeconfig=kubeconfigs/{{name}}
+
+
+# generate all the kubeconfig files
+kubeconfigs: \
+      (generate-kubeconfig "node-0" "server" "system:node:node-0") \
+      (generate-kubeconfig "node-1" "server" "system:node:node-1") \
+      (generate-kubeconfig "kube-proxy" "server" "system:kube-proxy") \
+      (generate-kubeconfig "kube-controller-manager" "server" "system:kube-controller-manager") \
+      (generate-kubeconfig "kube-scheduler" "server" "system:kube-scheduler") \
+      (generate-kubeconfig "admin" "server" "system:admin")
+
+
+# provision a worker node
+provision-node host:
   # Configure hosts file
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
   egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
 
 
-# provision a worker node
-provision-node host:
+# provision a control host
+provision-control host:
   # Configure hosts file
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null

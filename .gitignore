@@ -1,4 +1,5 @@
 .vagrant/
 certs/
 downloads/
+kubeconfigs/
 kubernetes-the-hard-way/
