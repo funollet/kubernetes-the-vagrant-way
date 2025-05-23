@@ -50,15 +50,12 @@ download:
 
   mkdir -p ${certs_dir}
 
-# cleanup downloaded files
+# cleanup files created or downloaded
 cleanup:
   -rm -rf downloads/
   -rm -rf kubernetes-the-hard-way/
-
-
-# cleanup generated certificates
-cleanup-certs:
   -rm -r certs/
+  -rm encryption-config.yaml
 
 
 # generate CA certificates
@@ -147,6 +144,10 @@ kubeconfigs: \
       (generate-kubeconfig "kube-scheduler" "server" "system:kube-scheduler") \
       (generate-kubeconfig "admin" "server" "system:admin")
 
+encrypt-config:
+  #!/usr/bin/env sh
+  export ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)
+  envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
 # provision a worker node
 provision-node host:
@@ -162,3 +163,4 @@ provision-control host:
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
   egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
+
