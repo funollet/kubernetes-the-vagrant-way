@@ -1,10 +1,18 @@
 # justfile
 
 export ARCH := "amd64"
+certs_dir := "certs"
 
 # show this message
 help:
   @just --list --unsorted
+
+all:
+  @just download
+  @just ca
+  @just certificates
+  @just 
+  @just 
 
 # download everything needed
 download:
@@ -41,46 +49,60 @@ download:
   rm -rf downloads/*gz
   chmod +x downloads/{client,cni-plugins,controller,worker}/*
 
+  mkdir -p {{certs_dir}}
+
 # cleanup downloaded files
 cleanup:
   -rm -rf downloads/
   -rm -rf kubernetes-the-hard-way/
 
+
 # cleanup generated certificates
 cleanup-certs:
   -rm *.crt *.key *.csr *.srl *.pem
 
+
 # generate CA certificates
 ca:
+  cd {{certs_dir}} && \
   test -f ca.key || \
   openssl genrsa -out ca.key 4096
 
+  cd {{certs_dir}} && \
   test -f ca.crt || \
   openssl req -x509 -new -sha512 -noenc \
     -key ca.key -days 3653 \
-    -config kubernetes-the-hard-way/ca.conf \
+    -config ../kubernetes-the-hard-way/ca.conf \
     -out ca.crt
+
 
 [private]
 generate-cert name:
-  test -f "{{name}}.key" || \
-  openssl genrsa -out "{{name}}.key" 4096
+  cd {{certs_dir}} && \
+  ( test -f "{{name}}.key" || \
+  openssl genrsa -out "{{name}}.key" 4096 )
 
-  test -f "{{name}}.csr" || \
+  cd {{certs_dir}} && \
+  ( test -f "{{name}}.csr" || \
   openssl req -new -key "{{name}}.key" -sha256 \
-    -config "kubernetes-the-hard-way/ca.conf" -section {{name}} \
-    -out "{{name}}.csr"
+    -config "../kubernetes-the-hard-way/ca.conf" -section {{name}} \
+    -out "{{name}}.csr" )
 
-  test -f "{{name}}.crt" || \
+  cd {{certs_dir}} && \
+  ( test -f "{{name}}.crt" || \
   openssl x509 -req -days 3653 -in "{{name}}.csr" \
     -copy_extensions copyall \
     -sha256 -CA "ca.crt" \
     -CAkey "ca.key" \
     -CAcreateserial \
-    -out "{{name}}.crt"
+    -out "{{name}}.crt" )
+
 
 # generate kubernetes certificates
-certs: (generate-cert "admin") (generate-cert "node-0") (generate-cert "node-1") (generate-cert "kube-proxy") (generate-cert "kube-scheduler") (generate-cert "kube-controller-manager") (generate-cert "kube-api-server") (generate-cert "service-accounts")
+certificates: (generate-cert "admin") (generate-cert "node-0") (generate-cert "node-1") \
+      (generate-cert "kube-proxy") (generate-cert "kube-scheduler") \
+      (generate-cert "kube-controller-manager") (generate-cert "kube-api-server") \
+      (generate-cert "service-accounts")
 
 
 # provision resources common to all hosts
@@ -90,10 +112,12 @@ provision-common:
   hostsed add 192.168.56.30 node-0.kubernetes.local node-0 > /dev/null
   hostsed add 192.168.56.31 node-1.kubernetes.local node-1 > /dev/null
 
+
 # provision a control host
 provision-control host:
   hostsed drop 127.0.1.1 > /dev/null
   hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
+
 
 # provision a worker node
 provision-node host:
