@@ -153,21 +153,6 @@ encrypt-config:
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
 
-# provision a worker node
-provision-node host:
-  # Configure hosts file
-  hostsed drop 127.0.1.1 > /dev/null
-  hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
-  egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
-
-
-# provision a control host
-provision-control host:
-  # Configure hosts file
-  hostsed drop 127.0.1.1 > /dev/null
-  hostsed add 127.0.1.1 {{host}}.kubernetes.local {{host}} > /dev/null
-  egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
-
 # configure a single-node etcd cluster
 etcd:
   #!/usr/bin/env sh

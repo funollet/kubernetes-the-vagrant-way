@@ -22,7 +22,10 @@ Vagrant.configure('2') do |config|
     end
 
     node.vm.provision 'shell', name: "provision-control #{node.vm.hostname}", inline: <<-SHELL
-      cd /vagrant; just provision-control #{node.vm.hostname}
+      # Configure hosts file
+      hostsed drop 127.0.1.1 > /dev/null
+      hostsed add 127.0.1.1 #{node.vm.hostname}.kubernetes.local #{node.vm.hostname} > /dev/null
+      egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
     SHELL
   end
 
@@ -37,7 +40,10 @@ Vagrant.configure('2') do |config|
     end
 
     node.vm.provision 'shell', name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
-      cd /vagrant; just provision-node #{node.vm.hostname}
+      # Configure hosts file
+      hostsed drop 127.0.1.1 > /dev/null
+      hostsed add 127.0.1.1 #{node.vm.hostname}.kubernetes.local #{node.vm.hostname} > /dev/null
+      egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
     SHELL
   end
 
@@ -52,7 +58,10 @@ Vagrant.configure('2') do |config|
     end
 
     node.vm.provision 'shell', name: "provision-node #{node.vm.hostname}", inline: <<-SHELL
-      cd /vagrant; just provision-node #{node.vm.hostname}
+      # Configure hosts file
+      hostsed drop 127.0.1.1 > /dev/null
+      hostsed add 127.0.1.1 #{node.vm.hostname}.kubernetes.local #{node.vm.hostname} > /dev/null
+      egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
     SHELL
   end
 
