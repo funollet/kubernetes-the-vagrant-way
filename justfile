@@ -155,19 +155,21 @@ encrypt-config:
 
 # configure a single-node etcd cluster
 etcd:
-  #!/usr/bin/env sh
-  sudo install /vagrant/downloads/controller/etcd /usr/local/bin/
-  sudo install /vagrant/downloads/client/etcdctl /usr/local/bin/
+  #!/usr/bin/env -S bash -x
+  install /vagrant/downloads/controller/etcd /usr/local/bin/
+  install /vagrant/downloads/client/etcdctl /usr/local/bin/
 
-  sudo mkdir -p /etc/etcd
-  sudo mkdir -p /var/lib/etcd
-  sudo chmod 700 /var/lib/etcd
+  mkdir -p /etc/etcd
+  mkdir -p -m 700 /var/lib/etcd
 
-  sudo install -m 600 /vagrant/certs/ca.crt /etc/etcd/
-  sudo install -m 600 /vagrant/certs/kube-api-server.key /etc/etcd/
-  sudo install -m 600 /vagrant/certs/kube-api-server.crt /etc/etcd/
+  install -m 600 /vagrant/certs/ca.crt /etc/etcd/
+  install -m 600 /vagrant/certs/kube-api-server.key /etc/etcd/
+  install -m 640 /vagrant/certs/kube-api-server.crt /etc/etcd/
 
-  sudo install kubernetes-the-hard-way/units/etcd.service /etc/systemd/system/
-  sudo systemctl daemon-reload
-  sudo systemctl enable etcd
-  sudo systemctl start etcd
+  install kubernetes-the-hard-way/units/etcd.service /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable etcd
+  systemctl start etcd
+
+  systemctl status etcd
+  etcdctl member list
