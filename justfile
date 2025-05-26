@@ -173,3 +173,26 @@ etcd:
 
   systemctl status etcd
   etcdctl member list
+
+
+# configure kube-apiserver
+kube-apiserver:
+  #!/usr/bin/env -S bash -x
+  cd /vagrant
+  install -t /usr/local/bin/ downloads/controller/kube-apiserver
+
+  install -m 600 -D -t /var/lib/kubernetes/ \
+    certs/ca.key \
+    certs/kube-api-server.key \
+    certs/service-accounts.key
+  install -m 640 -D -t /var/lib/kubernetes/ \
+    certs/ca.crt \
+    certs/kube-api-server.crt \
+    certs/service-accounts.crt \
+    encryption-config.yaml
+
+  install -t /etc/systemd/system/ kubernetes-the-hard-way/units/kube-apiserver.service
+  systemctl daemon-reload
+  systemctl enable kube-apiserver
+  systemctl start kube-apiserver
+  systemctl status kube-apiserver
