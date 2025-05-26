@@ -196,3 +196,18 @@ kube-apiserver:
   systemctl enable kube-apiserver
   systemctl start kube-apiserver
   systemctl status kube-apiserver
+
+
+# configure kube-controller-manager
+kube-controller-manager:
+  #!/usr/bin/env-S bash -x
+  cd /vagrant
+  install -t /usr/local/bin/ downloads/controller/kube-controller-manager
+
+  install -m 600 -D kubeconfigs/kube-controller-manager /var/lib/kubernetes/kube-controller-manager.kubeconfig
+
+  install -t /etc/systemd/system/ kubernetes-the-hard-way/units/kube-controller-manager.service
+  systemctl daemon-reload
+  systemctl enable kube-controller-manager
+  systemctl start kube-controller-manager
+  systemctl status kube-controller-manager
