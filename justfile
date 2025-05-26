@@ -16,7 +16,7 @@ all:
 
 # download everything needed
 download:
-  #!/usr/bin/env sh
+  #!/usr/bin/env -S bash -x
   git clone --depth 1 \
     https://github.com/kelseyhightower/kubernetes-the-hard-way.git
 
@@ -110,7 +110,7 @@ certificates:
 # generate a kubeconfig file
 [private]
 generate-kubeconfig name master user:
-  #!/usr/bin/env sh
+  #!/usr/bin/env -S bash -x
   mkdir -p kubeconfigs
   
   test -f kubeconfigs/{{name}} && exit
@@ -148,7 +148,7 @@ kubeconfigs: \
 
 # generate config for data encryption at rest
 encrypt-config:
-  #!/usr/bin/env sh
+  #!/usr/bin/env -S bash -x
   export ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
@@ -200,7 +200,7 @@ kube-apiserver:
 
 # configure kube-controller-manager
 kube-controller-manager:
-  #!/usr/bin/env-S bash -x
+  #!/usr/bin/env -S bash -x
   cd /vagrant
   install -t /usr/local/bin/ downloads/controller/kube-controller-manager
 
@@ -215,7 +215,7 @@ kube-controller-manager:
 
 # configure kube-scheduler
 kube-scheduler:
-  #!/usr/bin/env-S bash -x
+  #!/usr/bin/env -S bash -x
   cd /vagrant
   install -t /usr/local/bin/ downloads/controller/kube-scheduler
 
