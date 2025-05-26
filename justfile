@@ -211,3 +211,21 @@ kube-controller-manager:
   systemctl enable kube-controller-manager
   systemctl start kube-controller-manager
   systemctl status kube-controller-manager
+
+
+# configure kube-scheduler
+kube-scheduler:
+  #!/usr/bin/env-S bash -x
+  cd /vagrant
+  install -t /usr/local/bin/ downloads/controller/kube-scheduler
+
+  install -m 600 -D kubeconfigs/kube-scheduler /var/lib/kubernetes/kube-scheduler.kubeconfig
+  install -m 600 -D -t /var/lib/kubernetes/ kubernetes-the-hard-way/configs/kube-scheduler.yaml
+
+  install -t /etc/systemd/system/ kubernetes-the-hard-way/units/kube-scheduler.service
+  # Fix the path
+  sed -i 's|/etc/kubernetes/config/|/var/lib/kubernetes/|' /etc/systemd/system/kube-scheduler.service
+  systemctl daemon-reload
+  systemctl enable kube-scheduler
+  systemctl start kube-scheduler
+  systemctl status kube-scheduler
