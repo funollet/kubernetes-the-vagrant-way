@@ -44,6 +44,9 @@ Vagrant.configure('2') do |config|
       hostsed drop 127.0.1.1 > /dev/null
       hostsed add 127.0.1.1 #{node.vm.hostname}.kubernetes.local #{node.vm.hostname} > /dev/null
       egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
+
+      DEBIAN_FRONTEND=noninteractive apt-get -y install socat conntrack ipset kmod
+      swapoff -a
     SHELL
   end
 
@@ -62,6 +65,9 @@ Vagrant.configure('2') do |config|
       hostsed drop 127.0.1.1 > /dev/null
       hostsed add 127.0.1.1 #{node.vm.hostname}.kubernetes.local #{node.vm.hostname} > /dev/null
       egrep -q '# kubernetes hosts' /etc/hosts || ( cd /vagrant && cat machines.txt >> /etc/hosts )
+
+      DEBIAN_FRONTEND=noninteractive apt-get -y install socat conntrack ipset kmod
+      swapoff -a
     SHELL
   end
 

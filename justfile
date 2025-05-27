@@ -7,12 +7,26 @@ export certs_dir := "certs"
 help:
   @just --list --unsorted
 
-all:
+init:
   @just download
   @just ca
   @just certificates
   @just kubeconfigs
   @just encrypt-config
+
+control-nodes:
+  @just etcd
+  @just kube-apiserver
+  @just kube-controller-manager
+  @just kube-scheduler
+  @just rbac-kubelet
+
+worker-nodes:
+  @just cni
+  @just containerd
+  @just kubelet
+  @just kube-proxy
+
 
 # download everything needed
 download:
@@ -236,3 +250,79 @@ rbac-kubelet:
   cd /vagrant/ ; \
   ./downloads/client/kubectl apply -f kubernetes-the-hard-way/configs/kube-apiserver-to-kubelet.yaml \
     --kubeconfig kubeconfigs/admin
+
+
+# configure cni
+cni:
+  cd /vagrant/downloads/ && \
+    install -t /usr/local/bin/ cni-plugins/*
+
+  cd /vagrant/kubernetes-the-hard-way/configs/ && \
+    install -D -m 644 -t /etc/cni/net.d/ 10-bridge.conf 99-loopback.conf 
+
+  modprobe br-netfilter
+  echo "br-netfilter" >> /etc/modules-load.d/modules.conf
+  echo "net.bridge.bridge-nf-call-iptables = 1" >> /etc/sysctl.d/kubernetes.conf
+  echo "net.bridge.bridge-nf-call-ip6tables = 1" >> /etc/sysctl.d/kubernetes.conf
+  sysctl -p /etc/sysctl.d/kubernetes.conf
+
+
+# configure containerd
+containerd:
+  cd /vagrant/downloads/worker && \
+    install -t /usr/local/bin/ crictl ctr runc
+  cd /vagrant/downloads/worker && \
+    install -t /bin/ containerd containerd-shim-runc-v2 containerd-stress
+
+  mkdir -p /etc/containerd/
+  cd /vagrant/kubernetes-the-hard-way/configs && \
+    install -m 644 containerd-config.toml /etc/containerd/config.toml
+  cd /vagrant/kubernetes-the-hard-way/units && \
+    install -m 644 containerd.service /etc/systemd/system/
+
+  systemctl daemon-reload
+  systemctl enable containerd
+  systemctl start  containerd
+
+
+# configure kubelet
+kubelet:
+  mkdir -p /var/lib/kubelet/
+  cd /vagrant && install -m 600 \
+    certs/`hostname`.key /var/lib/kubelet/kubelet.key
+  cd /vagrant && install -m 644 \
+    certs/`hostname`.crt /var/lib/kubelet/kubelet.crt
+  cd /vagrant && install -m 644 certs/ca.crt /var/lib/kubelet/
+
+  cd /vagrant/downloads/worker && \
+    install -t /usr/local/bin/ kubelet
+
+  cd /vagrant/kubernetes-the-hard-way/configs && \
+    install -m 644 kubelet-config.yaml /var/lib/kubelet/
+  cd /vagrant/kubeconfigs && \
+    install -m 644 `hostname` /var/lib/kubelet/kubeconfig
+
+  cd /vagrant/kubernetes-the-hard-way/units && \
+    install -m 644 kubelet.service /etc/systemd/system/
+
+  systemctl daemon-reload
+  systemctl enable kubelet
+  systemctl start  kubelet
+
+
+# configure kube-proxy
+kube-proxy:
+  cd /vagrant/downloads/worker && \
+    install -t /usr/local/bin/ kube-proxy
+
+  cd /vagrant/kubernetes-the-hard-way/configs && \
+    install -m 644 -D -t /var/lib/kube-proxy/ kube-proxy-config.yaml
+  cd /vagrant/kubeconfigs && \
+    install -m 644 kube-proxy /var/lib/kube-proxy/kubeconfig
+  
+  cd /vagrant/kubernetes-the-hard-way/units && \
+    install -m 644 kube-proxy.service /etc/systemd/system/
+
+  systemctl daemon-reload
+  systemctl enable kube-proxy
+  systemctl start kube-proxy
