@@ -14,6 +14,7 @@ Vagrant.configure('2') do |config|
   config.vm.define 'server' do |node|
     node.vm.hostname = 'server'
     node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip
+    node.vm.network 'forwarded_port', guest: 6443, host: 6443
 
     node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048

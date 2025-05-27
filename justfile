@@ -326,3 +326,21 @@ kube-proxy:
   systemctl daemon-reload
   systemctl enable kube-proxy
   systemctl start kube-proxy
+
+
+# configure kubectl to access the cluster
+config-kubectl:
+  kubectl config set-cluster kubernetes-the-hard-way \
+    --certificate-authority=certs/ca.crt \
+    --embed-certs=true \
+    --server=https://server.kubernetes.local:6443
+
+  kubectl config set-credentials admin \
+    --client-certificate=certs/admin.crt \
+    --client-key=certs/admin.key
+
+  kubectl config set-context kubernetes-the-hard-way \
+    --cluster=kubernetes-the-hard-way \
+    --user=admin
+
+  kubectl config use-context kubernetes-the-hard-way
