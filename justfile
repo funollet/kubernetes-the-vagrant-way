@@ -153,7 +153,7 @@ encrypt-config:
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
 
-# configure a single-node etcd cluster
+# configure a single-node etcd cluster (run  at control plane)
 etcd:
   #!/usr/bin/env -S bash -x
   install /vagrant/downloads/controller/etcd /usr/local/bin/
@@ -175,7 +175,7 @@ etcd:
   etcdctl member list
 
 
-# configure kube-apiserver
+# configure kube-apiserver (run  at control plane)
 kube-apiserver:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -198,7 +198,7 @@ kube-apiserver:
   systemctl status kube-apiserver
 
 
-# configure kube-controller-manager
+# configure kube-controller-manager (run  at control plane)
 kube-controller-manager:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -213,7 +213,7 @@ kube-controller-manager:
   systemctl status kube-controller-manager
 
 
-# configure kube-scheduler
+# configure kube-scheduler (run  at control plane)
 kube-scheduler:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -229,3 +229,10 @@ kube-scheduler:
   systemctl enable kube-scheduler
   systemctl start kube-scheduler
   systemctl status kube-scheduler
+
+
+# configure rbac for the kubelet (run  at control plane)
+rbac-kubelet:
+  cd /vagrant/ ; \
+  ./downloads/client/kubectl apply -f kubernetes-the-hard-way/configs/kube-apiserver-to-kubelet.yaml \
+    --kubeconfig kubeconfigs/admin
