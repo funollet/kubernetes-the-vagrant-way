@@ -129,7 +129,7 @@ generate-kubeconfig name master user:
   kubectl config set-cluster kubernetes-the-hard-way \
     --certificate-authority=certs/ca.crt \
     --embed-certs=true \
-    --server=https://{{master}}.kubernetes.local:6443 \
+    --server=https://{{master}}:6443 \
     --kubeconfig=kubeconfigs/{{name}}
 
   kubectl config set-credentials {{user}} \
@@ -149,12 +149,12 @@ generate-kubeconfig name master user:
 
 # generate all the kubeconfig files
 kubeconfigs: \
-      (generate-kubeconfig "node-0" "server" "system:node:node-0") \
-      (generate-kubeconfig "node-1" "server" "system:node:node-1") \
-      (generate-kubeconfig "kube-proxy" "server" "system:kube-proxy") \
-      (generate-kubeconfig "kube-controller-manager" "server" "system:kube-controller-manager") \
-      (generate-kubeconfig "kube-scheduler" "server" "system:kube-scheduler") \
-      (generate-kubeconfig "admin" "server" "system:admin")
+      (generate-kubeconfig "node-0" "server.kubernetes.local" "system:node:node-0") \
+      (generate-kubeconfig "node-1" "server.kubernetes.local" "system:node:node-1") \
+      (generate-kubeconfig "kube-proxy" "server.kubernetes.local" "system:kube-proxy") \
+      (generate-kubeconfig "kube-controller-manager" "server.kubernetes.local" "system:kube-controller-manager") \
+      (generate-kubeconfig "kube-scheduler" "server.kubernetes.local" "system:kube-scheduler") \
+      (generate-kubeconfig "admin" "server.kubernetes.local" "admin")
 
 
 # generate config for data encryption at rest
@@ -164,7 +164,7 @@ encrypt-config:
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
 
-# configure a single-node etcd cluster (run  at control plane)
+# configure a single-node etcd cluster (run at control plane)
 etcd:
   #!/usr/bin/env -S bash -x
   install /vagrant/downloads/controller/etcd /usr/local/bin/
@@ -186,7 +186,7 @@ etcd:
   etcdctl member list
 
 
-# configure kube-apiserver (run  at control plane)
+# configure kube-apiserver (run at control plane)
 kube-apiserver:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -209,7 +209,7 @@ kube-apiserver:
   systemctl status kube-apiserver
 
 
-# configure kube-controller-manager (run  at control plane)
+# configure kube-controller-manager (run at control plane)
 kube-controller-manager:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -224,7 +224,7 @@ kube-controller-manager:
   systemctl status kube-controller-manager
 
 
-# configure kube-scheduler (run  at control plane)
+# configure kube-scheduler (run at control plane)
 kube-scheduler:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -242,11 +242,10 @@ kube-scheduler:
   systemctl status kube-scheduler
 
 
-# configure rbac for the kubelet (run  at control plane)
+# configure rbac for the kubelet (run at control plane)
 rbac-kubelet:
-  cd /vagrant/ ; \
-  ./downloads/client/kubectl apply -f kubernetes-the-hard-way/configs/kube-apiserver-to-kubelet.yaml \
-    --kubeconfig kubeconfigs/admin
+  cfg=/vagrant/kubernetes-the-hard-way/configs/kube-apiserver-to-kubelet.yaml ; \
+  kubectl apply -f $cfg --kubeconfig kubeconfigs/admin
 
 
 # configure cni
@@ -267,16 +266,15 @@ cni:
 # configure containerd
 containerd:
   cd /vagrant/downloads/worker && \
-    install -t /usr/local/bin/ crictl ctr runc
-  cd /vagrant/downloads/worker && \
+    install -t /usr/local/bin/ crictl ctr runc && \
     install -t /bin/ containerd containerd-shim-runc-v2 containerd-stress
 
   mkdir -p /etc/containerd/
   cd /vagrant/kubernetes-the-hard-way/configs && \
     install -m 644 containerd-config.toml /etc/containerd/config.toml
+
   cd /vagrant/kubernetes-the-hard-way/units && \
     install -m 644 containerd.service /etc/systemd/system/
-
   systemctl daemon-reload
   systemctl enable containerd
   systemctl start  containerd
@@ -285,17 +283,17 @@ containerd:
 # configure kubelet
 kubelet:
   mkdir -p /var/lib/kubelet/
-  cd /vagrant && install -m 600 \
-    certs/`hostname`.key /var/lib/kubelet/kubelet.key
-  cd /vagrant && install -m 644 \
-    certs/`hostname`.crt /var/lib/kubelet/kubelet.crt
-  cd /vagrant && install -m 644 certs/ca.crt /var/lib/kubelet/
+  cd /vagrant && \
+    install -m 600 certs/`hostname`.key /var/lib/kubelet/kubelet.key && \
+    install -m 644 certs/`hostname`.crt /var/lib/kubelet/kubelet.crt && \
+    install -m 644 certs/ca.crt /var/lib/kubelet/
 
   cd /vagrant/downloads/worker && \
     install -t /usr/local/bin/ kubelet
 
   cd /vagrant/kubernetes-the-hard-way/configs && \
     install -m 644 kubelet-config.yaml /var/lib/kubelet/
+
   cd /vagrant/kubeconfigs && \
     install -m 644 `hostname` /var/lib/kubelet/kubeconfig
 
