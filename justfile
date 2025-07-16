@@ -31,39 +31,36 @@ worker-nodes:
 # download everything needed
 download:
   #!/usr/bin/env -S bash -x
+
   git clone --depth 1 \
     https://github.com/kelseyhightower/kubernetes-the-hard-way.git
 
-  wget -q --show-progress \
-    --https-only \
-    --timestamping \
-    -P downloads \
-    -i kubernetes-the-hard-way/downloads-${ARCH}.txt
-
-  # sort it
-  mkdir -p downloads/{client,cni-plugins,controller,worker}
-  tar -xvf downloads/crictl-v1.32.0-linux-${ARCH}.tar.gz \
-    -C downloads/worker/
-  tar -xvf downloads/containerd-2.1.0-beta.0-linux-${ARCH}.tar.gz \
-    --strip-components 1 \
-    -C downloads/worker/
-  tar -xvf downloads/cni-plugins-linux-${ARCH}-v1.6.2.tgz \
-    -C downloads/cni-plugins/
-  tar -xvf downloads/etcd-v3.6.0-rc.3-linux-${ARCH}.tar.gz \
-    -C downloads/ \
-    --strip-components 1 \
-    etcd-v3.6.0-rc.3-linux-${ARCH}/etcdctl \
-    etcd-v3.6.0-rc.3-linux-${ARCH}/etcd
-  mv downloads/{etcdctl,kubectl} downloads/client/
-  mv downloads/{etcd,kube-apiserver,kube-controller-manager,kube-scheduler} \
-    downloads/controller/
-  mv downloads/{kubelet,kube-proxy} downloads/worker/
-  mv downloads/runc.${ARCH} downloads/worker/runc
-
-  rm -rf downloads/*gz
-  chmod +x downloads/{client,cni-plugins,controller,worker}/*
-
   mkdir -p ${certs_dir}
+  mkdir -p downloads/{client,cni-plugins,controller,worker}
+
+  cd downloads/client
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubectl
+  ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcdctl --in .
+
+  cd - ; cd downloads/controller
+  ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcd --in .
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-apiserver
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-controller-manager
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-scheduler
+
+  cd - ; cd downloads/worker
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-proxy
+  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubelet
+  ubi --project containerd/containerd --tag v2.1.0-beta.0 --extract-all --in .
+  ubi --project kubernetes-sigs/cri-tools --tag v1.32.0 --extract-all --in .
+  ubi --project opencontainers/runc --tag v1.3.0-rc.1 --in . \
+    --matching-regex runc.amd64
+
+  cd - ; cd downloads/cni-plugins
+  ubi --project containernetworking/plugins --tag v1.6.2 --extract-all --in .
+
+  cd -
+  chmod +x downloads/{client,cni-plugins,controller,worker}/*
 
 # cleanup files created or downloaded
 cleanup:
