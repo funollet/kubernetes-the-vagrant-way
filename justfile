@@ -5,30 +5,18 @@ export certs_dir := "certs"
 
 # show this message
 help:
+  # @echo usage
   @just --list --unsorted
 
-init:
-  @just download
-  @just ca
-  @just certificates
-  @just kubeconfigs
-  @just encrypt-config
+init: download ca certificates kubeconfigs encrypt-config config-kubectl
 
-control-nodes:
-  @just etcd
-  @just kube-apiserver
-  @just kube-controller-manager
-  @just kube-scheduler
-  @just rbac-kubelet
+controlplane: install-clients etcd kube-apiserver kube-controller-manager kube-scheduler rbac-kubelet
 
-worker-nodes:
-  @just cni
-  @just containerd
-  @just kubelet
-  @just kube-proxy
+worker: cni containerd kubelet kube-proxy
 
 
 # download everything needed
+[group('init')]
 download:
   #!/usr/bin/env -S bash -x
 
@@ -67,10 +55,13 @@ cleanup:
   -rm -rf downloads/
   -rm -rf kubernetes-the-hard-way/
   -rm -r certs/
+  -rm -r kubeconfigs/
   -rm encryption-config.yaml
+  # vagrant destroy -f
 
 
 # generate CA certificates
+[group('init')]
 ca:
   cd ${certs_dir} && \
   test -f ca.key || \
@@ -85,6 +76,7 @@ ca:
 
 
 [private]
+[group('init')]
 generate-cert name:
   cd ${certs_dir} && \
   ( test -f "{{name}}.key" || \
@@ -107,7 +99,8 @@ generate-cert name:
 
 
 # generate kubernetes certificates
-certificates:
+[group('init')]
+certificates: \
       (generate-cert "admin") \
       (generate-cert "node-0") \
       (generate-cert "node-1") \
@@ -148,6 +141,7 @@ generate-kubeconfig name master user:
 
 
 # generate all the kubeconfig files
+[group('init')]
 kubeconfigs: \
       (generate-kubeconfig "node-0" "server.kubernetes.local" "system:node:node-0") \
       (generate-kubeconfig "node-1" "server.kubernetes.local" "system:node:node-1") \
@@ -158,13 +152,40 @@ kubeconfigs: \
 
 
 # generate config for data encryption at rest
+[group('init')]
 encrypt-config:
   #!/usr/bin/env -S bash -x
   export ENCRYPTION_KEY=$(head -c 32 /dev/urandom | base64)
   envsubst < kubernetes-the-hard-way/configs/encryption-config.yaml > encryption-config.yaml
 
 
+# configure kubectl to access the cluster
+[group('init')]
+config-kubectl:
+  kubectl config set-cluster kubernetes-the-hard-way \
+    --certificate-authority=certs/ca.crt \
+    --embed-certs=true \
+    --server=https://server.kubernetes.local:6443
+
+  kubectl config set-credentials admin \
+    --client-certificate=certs/admin.crt \
+    --client-key=certs/admin.key
+
+  kubectl config set-context kubernetes-the-hard-way \
+    --cluster=kubernetes-the-hard-way \
+    --user=admin
+
+  kubectl config use-context kubernetes-the-hard-way
+
+
+
+# install client utilities
+[group('controlplane')]
+install-clients:
+  cp /vagrant/downloads/client/* /usr/local/bin
+
 # configure a single-node etcd cluster (run at control plane)
+[group('controlplane')]
 etcd:
   #!/usr/bin/env -S bash -x
   install /vagrant/downloads/controller/etcd /usr/local/bin/
@@ -182,11 +203,12 @@ etcd:
   systemctl enable etcd
   systemctl start etcd
 
-  systemctl status etcd
+  systemctl status --no-pager etcd
   etcdctl member list
 
 
 # configure kube-apiserver (run at control plane)
+[group('controlplane')]
 kube-apiserver:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -206,10 +228,11 @@ kube-apiserver:
   systemctl daemon-reload
   systemctl enable kube-apiserver
   systemctl start kube-apiserver
-  systemctl status kube-apiserver
+  systemctl status --no-pager kube-apiserver
 
 
 # configure kube-controller-manager (run at control plane)
+[group('controlplane')]
 kube-controller-manager:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -221,10 +244,11 @@ kube-controller-manager:
   systemctl daemon-reload
   systemctl enable kube-controller-manager
   systemctl start kube-controller-manager
-  systemctl status kube-controller-manager
+  systemctl status --no-pager kube-controller-manager
 
 
 # configure kube-scheduler (run at control plane)
+[group('controlplane')]
 kube-scheduler:
   #!/usr/bin/env -S bash -x
   cd /vagrant
@@ -239,19 +263,22 @@ kube-scheduler:
   systemctl daemon-reload
   systemctl enable kube-scheduler
   systemctl start kube-scheduler
-  systemctl status kube-scheduler
+  systemctl status --no-pager kube-scheduler
 
 
 # configure rbac for the kubelet (run at control plane)
+[group('controlplane')]
 rbac-kubelet:
   cfg=/vagrant/kubernetes-the-hard-way/configs/kube-apiserver-to-kubelet.yaml ; \
   kubectl apply -f $cfg --kubeconfig kubeconfigs/admin
 
 
 # configure cni
+[group('worker')]
 cni:
+  mkdir -p /opt/cni/bin/
   cd /vagrant/downloads/ && \
-    install -t /usr/local/bin/ cni-plugins/*
+    install -t /opt/cni/bin/ cni-plugins/*
 
   cd /vagrant/kubernetes-the-hard-way/configs/ && \
     install -D -m 644 -t /etc/cni/net.d/ 10-bridge.conf 99-loopback.conf 
@@ -264,6 +291,7 @@ cni:
 
 
 # configure containerd
+[group('worker')]
 containerd:
   cd /vagrant/downloads/worker && \
     install -t /usr/local/bin/ crictl ctr runc && \
@@ -281,6 +309,7 @@ containerd:
 
 
 # configure kubelet
+[group('worker')]
 kubelet:
   mkdir -p /var/lib/kubelet/
   cd /vagrant && \
@@ -306,6 +335,7 @@ kubelet:
 
 
 # configure kube-proxy
+[group('worker')]
 kube-proxy:
   cd /vagrant/downloads/worker && \
     install -t /usr/local/bin/ kube-proxy
@@ -321,21 +351,3 @@ kube-proxy:
   systemctl daemon-reload
   systemctl enable kube-proxy
   systemctl start kube-proxy
-
-
-# configure kubectl to access the cluster
-config-kubectl:
-  kubectl config set-cluster kubernetes-the-hard-way \
-    --certificate-authority=certs/ca.crt \
-    --embed-certs=true \
-    --server=https://server.kubernetes.local:6443
-
-  kubectl config set-credentials admin \
-    --client-certificate=certs/admin.crt \
-    --client-key=certs/admin.key
-
-  kubectl config set-context kubernetes-the-hard-way \
-    --cluster=kubernetes-the-hard-way \
-    --user=admin
-
-  kubectl config use-context kubernetes-the-hard-way

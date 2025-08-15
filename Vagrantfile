@@ -67,7 +67,5 @@ Vagrant.configure('2') do |config|
 
     swapoff -a
 
-    # Add kubectl and etcdctl to PATH. Just for usability.
-    echo 'export PATH=/vagrant/downloads/client/:$PATH' >> .bashrc
   SHELL
 end
