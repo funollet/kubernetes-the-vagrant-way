@@ -1,8 +1,5 @@
 # justfile
 
-export ARCH := "amd64"
-export certs_dir := "certs"
-
 # show this message
 help:
   # @echo usage
@@ -78,12 +75,12 @@ download:
 ca:
   sed -i 's/= server.kubernetes.local/= server-0.kubernetes.local/' \
     kubernetes-the-hard-way/ca.conf
-  mkdir -p ${certs_dir}
-  cd ${certs_dir} && \
+  mkdir -p certs
+  cd certs && \
   test -f ca.key || \
   openssl genrsa -out ca.key 4096
 
-  cd ${certs_dir} && \
+  cd certs && \
   test -f ca.crt || \
   openssl req -x509 -new -sha512 -noenc \
     -key ca.key -days 3653 \
@@ -94,17 +91,17 @@ ca:
 [private]
 [group('init')]
 generate-cert name:
-  cd ${certs_dir} && \
+  cd certs && \
   ( test -f "{{name}}.key" || \
   openssl genrsa -out "{{name}}.key" 4096 )
 
-  cd ${certs_dir} && \
+  cd certs && \
   ( test -f "{{name}}.csr" || \
   openssl req -new -key "{{name}}.key" -sha256 \
     -config "../kubernetes-the-hard-way/ca.conf" -section {{name}} \
     -out "{{name}}.csr" )
 
-  cd ${certs_dir} && \
+  cd certs && \
   ( test -f "{{name}}.crt" || \
   openssl x509 -req -days 3653 -in "{{name}}.csr" \
     -copy_extensions copyall \
