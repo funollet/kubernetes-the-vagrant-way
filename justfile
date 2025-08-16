@@ -30,44 +30,57 @@ controlplane: install-clients pod-routes etcd kube-apiserver kube-controller-man
 worker: cni pod-routes containerd kubelet kube-proxy
 
 
-# download everything needed
-[group('init')]
-download:
-  #!/usr/bin/env -S bash -x
-
-  # Do nothing if the downloads directory already exists.
-  # This is useful to avoid downloading the same files again.
-  # If you want to force the download, delete the downloads directory.
-  [ -d downloads ] && exit 0
-
+_clone-kelseyhightower:
+  [ -d kubernetes-the-hard-way ] || \
   git clone --depth 1 \
     https://github.com/kelseyhightower/kubernetes-the-hard-way.git
-
-  mkdir -p downloads/{client,cni-plugins,controller,worker}
-
+  
+_ubi-downloads:
+  #!/usr/bin/env -S bash -x
   cd downloads/client
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubectl
-  ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcdctl --in .
+  [ -f etcdctl ] || \
+    ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcdctl --in .
 
   cd - ; cd downloads/controller
-  ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcd --in .
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-apiserver
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-controller-manager
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-scheduler
+  [ -f etcd ] || \
+    ubi --project etcd-io/etcd --tag v3.6.0-rc.3 --exe etcd --in .
 
   cd - ; cd downloads/worker
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-proxy
-  wget -c https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubelet
-  ubi --project containerd/containerd --tag v2.1.0-beta.0 --extract-all --in .
-  ubi --project kubernetes-sigs/cri-tools --tag v1.32.0 --extract-all --in .
-  ubi --project opencontainers/runc --tag v1.3.0-rc.1 --in . \
-    --matching-regex runc.amd64
+  [ -f containerd ] || \
+    ubi --project containerd/containerd --tag v2.1.0-beta.0 --extract-all --in .
+  [ -f ctr ] || \
+    ubi --project kubernetes-sigs/cri-tools --tag v1.32.0 --extract-all --in .
+  [ -f runc ] || \
+    ubi --project opencontainers/runc --tag v1.3.0-rc.1 --in . \
+      --matching-regex runc.amd64
 
   cd - ; cd downloads/cni-plugins
-  ubi --project containernetworking/plugins --tag v1.6.2 --extract-all --in .
+  [ -f bridge ] || \
+    ubi --project containernetworking/plugins --tag v1.6.2 --extract-all --in .
 
-  cd -
+_wget url dest:
+  cd "{{dest}}" ; wget --continue --progress=none "{{url}}" 
+
+_pre-download:
+  mkdir -p downloads/{client,cni-plugins,controller,worker}
+
+[parallel]
+_download-parallel: \
+    _clone-kelseyhightower \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubectl" "downloads/client") \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-apiserver" "downloads/controller") \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-controller-manager" "downloads/controller") \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-scheduler" "downloads/controller") \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kube-proxy" "downloads/worker") \
+    (_wget "https://dl.k8s.io/v1.32.3/bin/linux/amd64/kubelet" "downloads/worker") \
+    _ubi-downloads
+
+_post-download:
   chmod +x downloads/{client,cni-plugins,controller,worker}/*
+
+# download everything needed
+[group('init')]
+download: _pre-download _download-parallel _post-download
 
 
 # generate CA certificates
@@ -113,6 +126,7 @@ generate-cert name:
 
 # generate kubernetes certificates
 [group('init')]
+[parallel]
 certificates: \
       (generate-cert "admin") \
       (generate-cert "node-0") \
@@ -155,6 +169,7 @@ generate-kubeconfig name master user:
 
 # generate all the kubeconfig files
 [group('init')]
+[parallel]
 kubeconfigs: \
       (generate-kubeconfig "node-0" "server-0.kubernetes.local" "system:node:node-0") \
       (generate-kubeconfig "node-1" "server-0.kubernetes.local" "system:node:node-1") \
