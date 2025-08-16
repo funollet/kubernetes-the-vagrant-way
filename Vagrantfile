@@ -51,7 +51,7 @@ Vagrant.configure('2') do |config|
     # simplifies vm provisioning.
     DEBIAN_FRONTEND=noninteractive apt-get -y install socat conntrack ipset kmod
 
-    install /vagrant/vendor/amd64/just-1.40.0 /usr/local/bin/just
+    install /vagrant/vendor/amd64/just-1.42.4 /usr/local/bin/just
 
     swapoff -a
 

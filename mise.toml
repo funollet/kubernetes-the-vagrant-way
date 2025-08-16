@@ -1,4 +1,4 @@
 [tools]
-just = "1.40.0"
+just = "1.42.2"
 kubectl = "1.32.3"
 ubi = "latest"
