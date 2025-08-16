@@ -1,8 +1,11 @@
 # justfile
 
+usage := "
+"
+
 # show this message
 help:
-  # @echo usage
+  @echo "{{usage}}"
   @just --list --unsorted
 
 # remove config generated and VMs
@@ -21,7 +24,7 @@ clean-cache:
   -rm -rf kubernetes-the-hard-way/
 
 # Run all the tasks under group 'init'.
-init: download ca certificates kubeconfigs encrypt-config config-kubectl
+init: vm download ca certificates kubeconfigs encrypt-config config-kubectl
 
 # Run all the tasks under group 'controlplane'. Must be run on a control plane node.
 controlplane: install-clients pod-routes etcd kube-apiserver kube-controller-manager kube-scheduler rbac-kubelet
@@ -29,6 +32,11 @@ controlplane: install-clients pod-routes etcd kube-apiserver kube-controller-man
 # Run all the tasks under group 'worker'. Must be run on a worker node.
 worker: cni pod-routes containerd kubelet kube-proxy
 
+
+# Start VirtualBox VMs.
+[group('init')]
+vm:
+  vagrant up --parallel
 
 _clone-kelseyhightower:
   [ -d kubernetes-the-hard-way ] || \
