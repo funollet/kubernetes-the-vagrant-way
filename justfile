@@ -1,6 +1,10 @@
 # justfile
 
-usage := "
+usage := "Steps to run Kubernetes the Hard Way on VirtualBox VMs.
+
+Tasks under the 'init' group must be run locally.
+Tasks under the 'controlplane' group must be run on every control plane node.
+Tasks under the 'worker' group must be run on every worker node.
 "
 
 # show this message
@@ -14,9 +18,6 @@ clean:
   -rm -r kubeconfigs/
   -rm encryption-config.yaml
   -vagrant destroy -f
-  -kubectl config delete-cluster kubernetes-the-hard-way 
-  -kubectl config delete-context kubernetes-the-hard-way
-  -kubectl config delete-user admin
 
 # remove files downloaded
 clean-cache:
@@ -26,10 +27,10 @@ clean-cache:
 # Run all the tasks under group 'init'.
 init: vm download ca certificates kubeconfigs encrypt-config config-kubectl
 
-# Run all the tasks under group 'controlplane'. Must be run on a control plane node.
+# Run all the tasks under group 'controlplane'.
 controlplane: install-clients pod-routes etcd kube-apiserver kube-controller-manager kube-scheduler rbac-kubelet
 
-# Run all the tasks under group 'worker'. Must be run on a worker node.
+# Run all the tasks under group 'worker'.
 worker: cni pod-routes containerd kubelet kube-proxy
 
 
@@ -56,7 +57,7 @@ _ubi-downloads:
   cd - ; cd downloads/worker
   [ -f containerd ] || \
     ubi --project containerd/containerd --tag v2.1.0-beta.0 --extract-all --in .
-  [ -f ctr ] || \
+  [ -f crictl ] || \
     ubi --project kubernetes-sigs/cri-tools --tag v1.32.0 --extract-all --in .
   [ -f runc ] || \
     ubi --project opencontainers/runc --tag v1.3.0-rc.1 --in . \
