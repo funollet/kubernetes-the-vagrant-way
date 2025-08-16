@@ -14,7 +14,7 @@ Vagrant.configure('2') do |config|
   config.vm.define 'server' do |node|
     node.vm.hostname = 'server.kubernetes.local'
     # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip, hostname: true
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
     # Expose kube-apiserver.
     node.vm.network 'forwarded_port', guest: 6443, host: 6443 # Expose kube-apiserver.
 
@@ -28,7 +28,7 @@ Vagrant.configure('2') do |config|
   config.vm.define 'node-0' do |node|
     node.vm.hostname = 'node-0.kubernetes.local'
     # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip, hostname: true
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
 
     node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048
@@ -40,7 +40,7 @@ Vagrant.configure('2') do |config|
   config.vm.define 'node-1' do |node|
     node.vm.hostname = 'node-1.kubernetes.local'
     # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}$/ {print $1}' machines.txt`.strip, hostname: true
+    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
 
     node.vm.provider 'virtualbox' do |vb|
       vb.memory = 2048
@@ -60,10 +60,6 @@ Vagrant.configure('2') do |config|
     DEBIAN_FRONTEND=noninteractive apt-get -y install socat conntrack ipset kmod
 
     install /vagrant/vendor/amd64/just-1.40.0 /usr/local/bin/just
-
-    # Add the kubernetes hosts to /etc/hosts
-    egrep -q '# kubernetes hosts' /etc/hosts || \
-      ( cd /vagrant && grep -v `hostname` machines.txt >> /etc/hosts )
 
     swapoff -a
 

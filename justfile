@@ -8,11 +8,14 @@ help:
   # @echo usage
   @just --list --unsorted
 
+# Run all the tasks under group 'init'.
 init: download ca certificates kubeconfigs encrypt-config config-kubectl
 
-controlplane: install-clients etcd kube-apiserver kube-controller-manager kube-scheduler rbac-kubelet
+# Run all the tasks under group 'controlplane'. Must be run on a control plane node.
+controlplane: install-clients pod-routes etcd kube-apiserver kube-controller-manager kube-scheduler rbac-kubelet
 
-worker: cni containerd kubelet kube-proxy
+# Run all the tasks under group 'worker'. Must be run on a worker node.
+worker: cni pod-routes containerd kubelet kube-proxy
 
 
 # download everything needed
@@ -288,6 +291,44 @@ cni:
   echo "net.bridge.bridge-nf-call-iptables = 1" >> /etc/sysctl.d/kubernetes.conf
   echo "net.bridge.bridge-nf-call-ip6tables = 1" >> /etc/sysctl.d/kubernetes.conf
   sysctl -p /etc/sysctl.d/kubernetes.conf
+
+  # 10-bridge.conf is a template. Replace the CIDR with the one for this node.
+  POD_CIDR=$(awk "/$(hostname -i)/ {print \$4}" machines.txt) ; \
+    sed -i "s|SUBNET|${POD_CIDR}|" /etc/cni/net.d/10-bridge.conf
+  
+  # Restart services, if running.
+  systemctl status kubelet > /dev/null 2>&1 && \
+    systemctl restart kubelet || true
+  systemctl status containerd > /dev/null 2>&1 && \
+    systemctl restart containerd || true
+
+
+# Add routes to all the pod CIDRs.
+[group('worker'), group('controlplane')]
+pod-routes:
+  #!/usr/bin/env -S bash -x
+  set -euo pipefail
+  
+  # Add the kubernetes hosts to /etc/hosts.
+  grep -v `hostname` machines.txt | awk '{print $1, $2, $3}' >> /etc/hosts
+
+  # Create the script to add routes to the pod CIDRs.
+  SCRIPT=/etc/network/if-up.d/pod-routes
+
+  echo '#!/bin/bash'>> ${SCRIPT}
+  echo ''>> ${SCRIPT}
+  echo '[ $IFACE = "eth1" ] || exit 0'>> ${SCRIPT}
+  echo ''>> ${SCRIPT}
+
+  OTHER_NODES=$(awk '{print $2}' machines.txt | grep -v server | grep -v $(hostname -s))
+  for node in $OTHER_NODES; do
+    ip=$(grep $node machines.txt | awk '{print $1}')
+    cidr=$(awk "/$node/ {print \$4}" machines.txt)
+    echo "ip route add $cidr via $ip" >> ${SCRIPT}
+  done
+  
+  chmod +x ${SCRIPT}
+  systemctl restart networking
 
 
 # configure containerd
