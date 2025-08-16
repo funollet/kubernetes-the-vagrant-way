@@ -11,41 +11,33 @@ Vagrant.configure('2') do |config|
     trigger.run_remote = { inline: "bash -c 'ntpdate pool.ntp.org '" }
   end
 
-  config.vm.define 'server' do |node|
-    node.vm.hostname = 'server.kubernetes.local'
-    # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
-    # Expose kube-apiserver.
-    node.vm.network 'forwarded_port', guest: 6443, host: 6443 # Expose kube-apiserver.
+  (0..0).each do |i|
+    config.vm.define "server-#{i}" do |node|
+      node.vm.hostname = "server-#{i}.kubernetes.local"
+      # Get the IP address from machines.txt.
+      node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
+      # Expose kube-apiserver.
+      node.vm.network 'forwarded_port', guest: 6443, host: 6443 # Expose kube-apiserver.
 
-    node.vm.provider 'virtualbox' do |vb|
-      vb.memory = 2048
-      vb.cpus = 1
-      vb.name = node.vm.hostname
+      node.vm.provider 'virtualbox' do |vb|
+        vb.memory = 2048
+        vb.cpus = 1
+        vb.name = node.vm.hostname
+      end
     end
   end
 
-  config.vm.define 'node-0' do |node|
-    node.vm.hostname = 'node-0.kubernetes.local'
-    # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
+  (0..1).each do |i|
+    config.vm.define "node-#{i}" do |node|
+      node.vm.hostname = "node-#{i}.kubernetes.local"
+      # Get the IP address from machines.txt.
+      node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
 
-    node.vm.provider 'virtualbox' do |vb|
-      vb.memory = 2048
-      vb.cpus = 1
-      vb.name = node.vm.hostname
-    end
-  end
-
-  config.vm.define 'node-1' do |node|
-    node.vm.hostname = 'node-1.kubernetes.local'
-    # Get the IP address from machines.txt.
-    node.vm.network 'private_network', ip: `awk '/#{node.vm.hostname}/ {print $1}' machines.txt`.strip, hostname: true
-
-    node.vm.provider 'virtualbox' do |vb|
-      vb.memory = 2048
-      vb.cpus = 1
-      vb.name = node.vm.hostname
+      node.vm.provider 'virtualbox' do |vb|
+        vb.memory = 2048
+        vb.cpus = 1
+        vb.name = node.vm.hostname
+      end
     end
   end
 

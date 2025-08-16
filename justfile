@@ -8,6 +8,21 @@ help:
   # @echo usage
   @just --list --unsorted
 
+# remove config generated and VMs
+clean:
+  -rm -r certs/
+  -rm -r kubeconfigs/
+  -rm encryption-config.yaml
+  -vagrant destroy -f
+  -kubectl config delete-cluster kubernetes-the-hard-way 
+  -kubectl config delete-context kubernetes-the-hard-way
+  -kubectl config delete-user admin
+
+# remove files downloaded
+clean-cache:
+  -rm -rf downloads/
+  -rm -rf kubernetes-the-hard-way/
+
 # Run all the tasks under group 'init'.
 init: download ca certificates kubeconfigs encrypt-config config-kubectl
 
@@ -23,10 +38,14 @@ worker: cni pod-routes containerd kubelet kube-proxy
 download:
   #!/usr/bin/env -S bash -x
 
+  # Do nothing if the downloads directory already exists.
+  # This is useful to avoid downloading the same files again.
+  # If you want to force the download, delete the downloads directory.
+  [ -d downloads ] && exit 0
+
   git clone --depth 1 \
     https://github.com/kelseyhightower/kubernetes-the-hard-way.git
 
-  mkdir -p ${certs_dir}
   mkdir -p downloads/{client,cni-plugins,controller,worker}
 
   cd downloads/client
@@ -53,19 +72,13 @@ download:
   cd -
   chmod +x downloads/{client,cni-plugins,controller,worker}/*
 
-# cleanup files created or downloaded
-cleanup:
-  -rm -rf downloads/
-  -rm -rf kubernetes-the-hard-way/
-  -rm -r certs/
-  -rm -r kubeconfigs/
-  -rm encryption-config.yaml
-  # vagrant destroy -f
-
 
 # generate CA certificates
 [group('init')]
 ca:
+  sed -i 's/= server.kubernetes.local/= server-0.kubernetes.local/' \
+    kubernetes-the-hard-way/ca.conf
+  mkdir -p ${certs_dir}
   cd ${certs_dir} && \
   test -f ca.key || \
   openssl genrsa -out ca.key 4096
@@ -146,12 +159,12 @@ generate-kubeconfig name master user:
 # generate all the kubeconfig files
 [group('init')]
 kubeconfigs: \
-      (generate-kubeconfig "node-0" "server.kubernetes.local" "system:node:node-0") \
-      (generate-kubeconfig "node-1" "server.kubernetes.local" "system:node:node-1") \
-      (generate-kubeconfig "kube-proxy" "server.kubernetes.local" "system:kube-proxy") \
-      (generate-kubeconfig "kube-controller-manager" "server.kubernetes.local" "system:kube-controller-manager") \
-      (generate-kubeconfig "kube-scheduler" "server.kubernetes.local" "system:kube-scheduler") \
-      (generate-kubeconfig "admin" "server.kubernetes.local" "admin")
+      (generate-kubeconfig "node-0" "server-0.kubernetes.local" "system:node:node-0") \
+      (generate-kubeconfig "node-1" "server-0.kubernetes.local" "system:node:node-1") \
+      (generate-kubeconfig "kube-proxy" "server-0.kubernetes.local" "system:kube-proxy") \
+      (generate-kubeconfig "kube-controller-manager" "server-0.kubernetes.local" "system:kube-controller-manager") \
+      (generate-kubeconfig "kube-scheduler" "server-0.kubernetes.local" "system:kube-scheduler") \
+      (generate-kubeconfig "admin" "server-0.kubernetes.local" "admin")
 
 
 # generate config for data encryption at rest
@@ -168,7 +181,7 @@ config-kubectl:
   kubectl config set-cluster kubernetes-the-hard-way \
     --certificate-authority=certs/ca.crt \
     --embed-certs=true \
-    --server=https://server.kubernetes.local:6443
+    --server=https://server-0.kubernetes.local:6443
 
   kubectl config set-credentials admin \
     --client-certificate=certs/admin.crt \
@@ -228,6 +241,7 @@ kube-apiserver:
     encryption-config.yaml
 
   install -t /etc/systemd/system/ kubernetes-the-hard-way/units/kube-apiserver.service
+  sed -i 's/server.kubernetes.local/server-0.kubernetes.local/' /etc/systemd/system/kube-apiserver.service
   systemctl daemon-reload
   systemctl enable kube-apiserver
   systemctl start kube-apiserver
